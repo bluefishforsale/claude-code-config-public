@@ -147,7 +147,7 @@ Then wait for an explicit go. Before anything destructive or fleet-wide, read ba
 
 **Change control during an incident.** Only changes the IC assigned land. Everything else holds:
 
-- unrelated merges (where merge is deploy);
+- unrelated merges (especially where merge is deploy);
 - scheduled maintenance;
 - "while I'm in here" fixes.
 
@@ -232,7 +232,7 @@ For agent-to-agent or session-to-session handoff, write the note to `~/.handoff/
 ### Follow-up ticket format
 
 ```markdown
-Title: <verb-first outcome>   (e.g. "Order the build host's VM boot so the registry cache starts first")
+Title: <verb-first outcome>   (e.g. "Order the build host VM boot so the registry cache starts first")
 Type: Prevent | Detect | Investigate | Mitigate-future | Repair   ·   Priority: P0-P3
 Incident: <working doc or review link>
 

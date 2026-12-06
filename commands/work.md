@@ -18,8 +18,8 @@ in the repo its `repo:<name>` label names (the work repo).
 2. **Find the work repo.** The `repo:<name>` label names it. No such label: if the issue
    is in a work repo, use that; otherwise ask me which repo and add the label once I say.
    Several `repo:` labels: ask which one this session works, unless the body makes it
-   plain. The checkout is the repo's dir under `~/Projects/<github-owner>/` (the
-   dir can differ from the GitHub name). `<config-repo>` is
+   plain. The checkout is the repo's dir under `~/Projects/<github-owner>/` (the dir
+   can differ from the GitHub name). `<config-repo>` is
    `~/.claude`, `<opencode-repo>` is `~/.config/opencode`, `<bin-repo>` is `~/bin`, and `<root-repo>` is
    `~/Projects/<github-owner>` itself. All git here runs as
    `git -C <checkout> <verb>`, from the workspace root, where
