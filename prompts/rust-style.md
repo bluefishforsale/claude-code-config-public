@@ -4,7 +4,7 @@ Rust-specific detail on top of `coding-style.md`. The reference codebase is UPST
 
 ## Formatting and lints
 - Stock rustfmt. Do NOT add `rustfmt.toml`/`clippy.toml`; there is no house style.
-- Every Rust repo gets two gates: a commit hook running `cargo fmt` and re-staging, and CI running `cargo fmt -- --check`, `cargo clippy -- -D warnings` (warnings fail), then `cargo test`.
+- Every Rust repo gets two gates: a pre-commit hook running `cargo fmt` and re-staging, and CI running `cargo fmt -- --check`, `cargo clippy -- -D warnings` (warnings fail), then `cargo test`.
 
 ## Errors
 - `anyhow::Result` for application and control flow: `?` everywhere, `bail!` for early exits, `.context()` / `.with_context(|| ...)` at I/O boundaries with the offending value interpolated, e.g. `format!("unable to read show file \"{}\"", path.display())`.

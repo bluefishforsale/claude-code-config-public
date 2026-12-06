@@ -77,14 +77,18 @@ fi
 # stamp rather than the time the retro finished. Stamping at the end would
 # skip whatever other sessions did while the retro was running.
 mkdir -p "$STATE"
+days_ago() { # UTC timestamp N days back: BSD date (macOS), else GNU date (Linux)
+  date -u -v-"$1"d +%FT%TZ 2>/dev/null || date -u -d "$1 days ago" +%FT%TZ
+}
+
 if [ -n "$days" ]; then
-  since="$(date -u -v-"${days}"d +%FT%TZ)"
+  since="$(days_ago "$days")"
   newer=(-mtime "-$days")
 elif [ -f "$LAST" ]; then
   since="$(cat "$LAST")"
   newer=(-newer "$LAST")
 else
-  since="$(date -u -v-7d +%FT%TZ)"
+  since="$(days_ago 7)"
   newer=(-mtime -7)
 fi
 date -u +%FT%TZ > "$PENDING"

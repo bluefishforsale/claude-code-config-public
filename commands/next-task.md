@@ -13,10 +13,9 @@ Find and execute the next actionable GitHub issue in the current repo. Issue-dri
    existing source files closest to what's needed.
 3. **If the task needs >200 lines of new code:** spawn a `Plan` sub-agent (`model:
    opus`) for signatures / data flow / edge cases before writing any code.
-4. **Implement in a worktree + branch** (the default). Follow the repo's existing
-   patterns; stage explicit paths.
+4. **Implement in a worktree + branch** (the default everywhere). Follow the repo's existing patterns; stage explicit paths.
 5. Run the repo's test command; fix failures before proceeding.
-6. Open a PR that closes the issue (`Closes #N`). Follow the repo's ship/CI flow,
+6. Open a PR that closes the issue (`Closes #N`). Follow the repo's ship/CI flow —
    normally a PR against the default branch.
 7. Report what was built and the next actionable issue.
 
