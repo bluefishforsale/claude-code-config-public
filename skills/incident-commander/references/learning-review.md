@@ -188,7 +188,7 @@ Optimizing time to mitigate within a single incident is fine. Reading trends fro
 
 ## Review doc template
 
-Write to `<repo>/docs/incidents/YYYY-MM-DD-<slug>.md`, landed via PR.
+Write to `<repo>/docs/incidents/YYYY-MM-DD-<slug>.md` (landed via PR).
 
 ```markdown
 # <Service> <symptom> (<YYYY-MM-DD>)

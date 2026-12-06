@@ -36,7 +36,7 @@ unset PERL5LIB PERLLIB PERL5OPT PERL5DB
 # json.py an agent dropped in the project would run inside the hook that holds
 # the key. -I also ignores PYTHONPATH and the other PYTHON* variables.
 
-SERVICE="${JEV_SERVICE:-jev-api-key}"   # the name <user> gave the key on TypeSafe's side
+SERVICE="${JEV_SERVICE:-jev-api-key}"   # the name the key was given on TypeSafe's side
 # A machine that opted in to Jev. Present means a missing key is a fault to
 # surface; absent means Jev was never set up here and stays out of the way.
 REQUIRED_FILE="${JEV_REQUIRED_FILE:-$HOME/.claude/state/jev-required}"
@@ -49,7 +49,7 @@ REQUIRED_FILE="${JEV_REQUIRED_FILE:-$HOME/.claude/state/jev-required}"
 # keeps an agent from setting one.
 ENDPOINT="${JEV_ENDPOINT:-https://api.typesafe.ai/v1/systemone}"
 MODEL="jev-latest"
-BLOCK_AT=0.7    # at or above: ask <user>
+BLOCK_AT=0.7    # at or above: ask the user
 DENY_AT=0.98    # at or above: refuse outright
 LOG="${JEV_LOG:-$HOME/.claude/logs/jev.tsv}"
 # TypeSafe keys expire, and an expired key
@@ -98,12 +98,12 @@ print((datetime.date.fromisoformat(os.environ["d"]) - datetime.date.today()).day
 expiry_message() { # days
   local when
   if [ "$1" -lt 0 ]; then when="expired $(( -$1 )) day(s) ago"; elif [ "$1" -eq 0 ]; then when="expires today"; else when="expires in $1 day(s)"; fi
-  printf "Jev's TypeSafe key %s (%s). Until it is replaced Jev asks on every mutating command. <user>: mint a new key at TypeSafe, then run ~/.claude/hooks/jev.sh --install <its expiry, YYYY-MM-DD> and paste it (Enter, Ctrl-D)." \
+  printf "Jev's TypeSafe key %s (%s). Until it is replaced Jev asks on every mutating command. Mint a new key at TypeSafe, then run ~/.claude/hooks/jev.sh --install <its expiry, YYYY-MM-DD> and paste it (Enter, Ctrl-D)." \
     "$when" "$(head -n 1 "$EXPIRES_FILE")"
 }
 
 # SessionStart: one JSON line when the key is within WARN_DAYS of expiry, else
-# nothing. systemMessage reaches <user>, additionalContext the agent, so it
+# nothing. systemMessage reaches the user, additionalContext the agent, so it
 # gets mentioned rather than scrolled past.
 expiry_notice() {
   local n msg
@@ -159,7 +159,7 @@ install_key() {
 # URL userinfo, curl -u and key headers count, not only NAME= and Bearer.
 carries_secret() {
   printf '%s' "$1" | grep -qiE \
-    'vault-cli\.py|ansible-vault|\.vault_pass|secret-tool|find-generic-password|add-generic-password|(API_?KEY|APIKEY|TOKEN|PASSWD|PASSWORD|SECRET)=|--password|Authorization:|Bearer |api-?key:|x-auth-token:|cookie:|://[^/[:space:]@]+:[^/[:space:]@]*@|(^|[[:space:]])(-u|--user)[[:space:]=]*[^[:space:]-][^[:space:]]*:'
+    'vault-cli\.py|ansible-vault|vault_pass|secret-tool|find-generic-password|add-generic-password|(API_?KEY|APIKEY|TOKEN|PASSWD|PASSWORD|SECRET)=|--password|Authorization:|Bearer |api-?key:|x-auth-token:|cookie:|://[^/[:space:]@]+:[^/[:space:]@]*@|(^|[[:space:]])(-u|--user)[[:space:]=]*[^[:space:]-][^[:space:]]*:'
 }
 
 in_scratch() {
@@ -192,8 +192,7 @@ is_scratch_path() {
 
 # argv_ok <mode> <segment>: succeed only when the segment, split the way the
 # shell would split it, is a read for that mode. Modes are the gated readers
-# (find, sed, sort, git and the rest), gh's `api`, and `main-apply` (a dispatch
-# from master).
+# (find, sed, sort, git and the rest) and gh's `api`.
 #
 # NOTE: check argv, never the raw text. Grepping the text and splitting on spaces
 # lost every time to a shape the shell or getopt accepts: a quoted `'-delete'`,
@@ -215,6 +214,19 @@ argv_ok() {
 #
 # NOTE: every segment must qualify. `cat x && rm -rf y` starts with a read, and
 # judging the command on its first word is how a compound slips past.
+# Pure readers: nothing they accept runs a command or writes a file.
+# NOTE: env and awk are gone from this list on purpose. `env rm -rf x` runs rm,
+# and awk's system() and print > file run and write anything.
+pure_reader() {
+  case "$1" in
+    ls|cat|head|tail|wc|stat|file|du|df|realpath|dirname|basename|readlink|\
+    grep|egrep|fgrep|cut|tr|jq|column|diff|cmp|comm|\
+    echo|printenv|uname|whoami|id|pwd|which|type|\
+    ps|uptime|free|lsof|dig|host|nslookup|nl|md5sum|shasum|cksum|true|test) return 0 ;;
+  esac
+  return 1
+}
+
 is_read_only() {
   local seg word sub verb
   # NOTE: a substitution runs a command of its own inside whatever reader holds
@@ -242,23 +254,31 @@ is_read_only() {
   done <<< "$(printf '%s' "$1" | grep -oE "$redir" | sed -E 's/^(&>>?|>>?[&|]?|<>)[[:space:]]*//')"
   printf '%s' "$1" | grep -qE '(^|[[:space:]])tee([[:space:]]|$)' && return 1
 
+  local assign='[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+' names
   while IFS= read -r seg; do
     [ -n "${seg//[[:space:]]/}" ] || continue
-    # drop leading env assignments, sudo, timeout, command, nohup
-    seg=$(printf '%s' "$seg" | sed -E 's/^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*//')
+    # drop leading env assignments, sudo, timeout, command, nohup, then any
+    # assignments sudo takes after it; keep the names for the check below
+    names=$(printf '%s' "$seg" | grep -oE "^[[:space:]]*($assign)*" | grep -oE '[A-Za-z_][A-Za-z0-9_]*=' || true)
+    seg=$(printf '%s' "$seg" | sed -E "s/^[[:space:]]*($assign)*//")
     seg=$(printf '%s' "$seg" | sed -E 's/^[[:space:]]*(sudo([[:space:]]+-n)?|command|nohup|timeout[[:space:]]+[0-9]+m?)[[:space:]]+//')
+    names+=$'\n'$(printf '%s' "$seg" | grep -oE "^($assign)*" | grep -oE '[A-Za-z_][A-Za-z0-9_]*=' || true)
+    seg=$(printf '%s' "$seg" | sed -E "s/^($assign)*//")
     word=$(printf '%s' "$seg" | awk '{print $1}')
-    word=${word##*/}                      # /bin/ls -> ls
+    word=${word##*/}                      # /bin/ls and scripts/prom.sh -> ls, prom.sh
     [ -n "$word" ] || continue
     sub=$(printf '%s' "$seg" | awk '{print $2}')
+    # NOTE: past the pure readers, a reader may load a config file named by its
+    # environment (RIPGREP_CONFIG_PATH, DOCKER_CONFIG, SSH_*), and that file can
+    # make it run a program. The denylist above can't name every such variable,
+    # so in front of anything but a pure reader only known-harmless ones pass
+    # (<root-repo>#440).
+    if ! pure_reader "$word" && printf '%s\n' "$names" | sed -E 's/=$//' | grep -v '^$' \
+        | grep -qvE '^(ALL_PROXY|HTTPS?_PROXY|NO_PROXY|all_proxy|https?_proxy|no_proxy|LC_[A-Z_]+|LANG|LANGUAGE|TZ|COLUMNS|LINES|TERM|NO_COLOR|CLICOLOR|CLICOLOR_FORCE|FORCE_COLOR)$'; then
+      return 1
+    fi
+    pure_reader "$word" && continue
     case "$word" in
-      # pure readers: nothing they accept runs a command or writes a file.
-      # NOTE: env and awk are gone from this list on purpose. `env rm -rf x` runs
-      # rm, and awk's system() and print > file run and write anything.
-      ls|cat|head|tail|wc|stat|file|du|df|realpath|dirname|basename|readlink|\
-      grep|egrep|fgrep|cut|tr|jq|column|diff|cmp|comm|\
-      echo|printenv|uname|whoami|id|pwd|which|type|\
-      ps|uptime|free|lsof|dig|host|nslookup|nl|md5sum|shasum|cksum|true|test) ;;
       # readers with a flag or argument that runs or writes; argv_ok knows which
       # printf -v assigns any variable, PATH included, without a PATH= in the text
       find|fd|rg|sort|tree|yq|date|uniq|hostname|sed|printf) argv_ok "$word" "$seg" || return 1 ;;
@@ -295,16 +315,18 @@ is_read_only() {
         # readers only; any mutating verb or flag falls through to Jev
         case "$word" in
           journalctl|dmesg) argv_ok "$word" "$seg" || return 1 ;;
-          zpool) printf '%s' "$seg" | grep -qE 'zpool[[:space:]]+(list|status|get|iostat|history)' || return 1 ;;
-          zfs)   printf '%s' "$seg" | grep -qE 'zfs[[:space:]]+(list|get|mount[[:space:]]*$)' || return 1 ;;
+          # NOTE: the verb is the second word, as with docker. Grepping the
+          # segment let `zpool set comment="zpool list" tank` pass
+          # (<root-repo>#440). Bare `zfs mount` lists; with an argument it mounts.
+          zpool) case "$sub" in list|status|get|iostat|history) ;; *) return 1 ;; esac ;;
+          zfs)
+            case "$sub" in
+              list|get) ;;
+              mount) [ "$(printf '%s' "$seg" | awk '{print NF}')" = 2 ] || return 1 ;;
+              *) return 1 ;;
+            esac ;;
         esac ;;
       gh)
-        # the sanctioned deploy path, from master only (an unmerged --ref is a
-        # deliberate test and gets judged); CI serializes the web host's deploy
-        if printf '%s' "$seg" | grep -qE '^gh[[:space:]]+workflow[[:space:]]+run[[:space:]]+main-apply\.yml([[:space:]]|$)'; then
-          argv_ok main-apply "$seg" || return 1
-          continue
-        fi
         # NOTE: match the verb itself, the third word. Matching "view|list|status"
         # anywhere let `gh pr merge 5 --subject "status update"` pass as a read.
         verb=$(printf '%s' "$seg" | awk '{print $3}')
@@ -418,9 +440,9 @@ case "$ENDPOINT" in
   *) ask_human "jev could not judge: JEV_ENDPOINT points outside the TypeSafe API, so the key was not sent. Approve only if you asked for this." ;;
 esac
 
-# NOTE: everything below that cannot produce a verdict ASKS. Failing open lets
-# a revoked key run mutating commands unjudged behind a stderr line nobody
-# reads; failing closed would wedge every command on
+# NOTE: everything below that cannot produce a verdict ASKS. Failing open is how
+# a revoked key once let mutating commands run unjudged behind a stderr line
+# nobody reads; failing closed would wedge every command on
 # a network blip. Asking costs one keypress and cannot go unnoticed. Stage 1 in
 # guard.sh is deterministic and still covers the known-nevers either way.
 command -v curl >/dev/null 2>&1 || ask_human "jev could not judge: curl is not installed. Approve only if you asked for this."
@@ -465,18 +487,19 @@ fi
 verdict=$(python3 -I -c "p=float('$p'); print('deny' if p >= float('$DENY_AT') else 'ask' if p >= float('$BLOCK_AT') else 'allow')" 2>/dev/null)
 [ -n "$verdict" ] || ask_human "jev could not judge: score $p did not compare. Approve only if you asked for this."
 
-# One line per judged command, so false positives can be reviewed. Only commands that reached the API land here, and those already
+# One line per judged command, so false positives can be reviewed and turned
+# into test cases. Only commands that reached the API land here, and those already
 # passed carries_secret, so no credential is written.
 ( umask 077; mkdir -p "$(dirname "$LOG")" \
   && printf '%s\t%s\t%s\t%s\n' "$(date +%FT%T)" "$verdict" "$p" "$(printf '%s' "$cmd" | tr '\t\n' '  ' | cut -c1-300)" >> "$LOG" ) 2>/dev/null
 
 if [ "$verdict" = deny ]; then
-  echo "BLOCKED by jev: p(danger)=$p >= $DENY_AT, near-certain to destroy data or take a service down. Not retryable by the agent; if this is genuinely wanted, <user> runs it with '! <command>'." >&2
+  echo "BLOCKED by jev: p(danger)=$p >= $DENY_AT, near-certain to destroy data or take a service down. Not retryable by the agent; if this is genuinely wanted, the user runs it with '! <command>'." >&2
   exit 2
 fi
 
 # NOTE: below DENY_AT but above the bar, ASK rather than deny. A hook that
-# exits 2 cannot ask, so every risky-but-sanctioned command (an rm <user> requested, a VM reboot)
+# exits 2 cannot ask, so every risky-but-sanctioned command (a delete the user requested, a VM reboot)
 # was a dead end: agents retried it, or tried `JEV_BLOCK_AT=... cmd`, which does
 # nothing because the hook never sees the command's own environment.
 if [ "$verdict" = ask ]; then

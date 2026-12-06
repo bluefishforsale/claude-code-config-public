@@ -4,7 +4,7 @@
 # of known-safe ones. guard.sh blocks on output.
 #
 # ~/.claude/state holds the hooks' own switches: the issue-first break-glass
-# (turns the handoff check off for 4h, <user>'s call only) and jev-required
+# (turns the handoff check off for 4h, the user's call only) and jev-required
 # (makes Jev fail closed). Four rounds of patterns for "a write into state"
 # were each beaten by another spelling: a pipe into xargs, <( ), quotes and
 # backslashes inside the name, braces, globs, $'..', /./, pushd, git's
@@ -180,4 +180,6 @@ if ($w[0] eq 'gh' && @w >= 3 && $w[1] eq 'issue' && $w[2] =~ /^(?:create|comment
     block("$why (gh --body-file / -F reads a file)") if grep { /^(?:-F|--body-file)/ } @w;
     exit 0;
 }
+# The CI watcher lives in the live checkout and only reads.
+exit 0 if $w[0] eq "$live/bin/ci-watch";
 block($why);

@@ -1,6 +1,6 @@
 ---
 name: incident-commander
-description: Use when a live, shared system (production, a deployed site) is broken, degraded, or at risk and needs a coordinated response (outage, "X is down", alert storm, silent crash loop, data at risk, a deploy gone bad), or when running a post-incident learning review. Acts as incident commander and responder (declare, mitigate first, coordinate, communicate, hand off), then runs a learning review built on contributing factors instead of root cause or 5 whys. Not for local dev bugs or failing tests; use systematic-debugging for those.
+description: Use when a live, shared system (production, a self-hosted fleet, a deployed site) is broken, degraded, or at risk and needs a coordinated response (outage, "X is down", alert storm, silent crash loop, data at risk, a deploy gone bad), or when running a post-incident learning review. Acts as incident commander and responder (declare, mitigate first, coordinate, communicate, hand off), then runs a learning review built on contributing factors instead of root cause or 5 whys. Not for local dev bugs or failing tests; use systematic-debugging for those.
 ---
 
 # Incident Commander

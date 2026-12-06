@@ -106,7 +106,8 @@ if mode == "find":
 if mode == "fd":
     flag_rule("xX", ("exec", "exec-batch"))
 if mode == "rg":
-    flag_rule("", ("pre",))
+    # --hostname-bin runs a program too (<root-repo>#440)
+    flag_rule("", ("pre", "hostname-bin"))
 if mode == "sort":
     flag_rule("o", ("output", "compress-program"))
 if mode == "printf":
@@ -146,10 +147,19 @@ if mode == "git":
     if sub == "tag" and not (rest == [] or rest[0] in ("-l", "--list")):
         sys.exit(1)
     if sub == "config":
-        READ = {"--get", "--get-all", "--get-regexp", "--list", "-l", "--get-urlmatch", "--show-origin",
-                "--show-scope", "--null", "-z", "--name-only", "--global", "--system", "--local",
-                "--includes", "--no-includes", "--type", "--bool", "--int", "--path", "--default"}
-        if not rest or rest[0] not in READ or any(t.startswith("-") and t.split("=", 1)[0] not in READ for t in rest):
+        # NOTE: a read needs a read action: --get and friends, or the get and
+        # list subcommands. Scope and type flags only modify one; on their own
+        # (`git config --global core.pager x`) the words after them are a set
+        # (<root-repo>#440). With an action present git never sets.
+        ACTION = {"--get", "--get-all", "--get-regexp", "--list", "-l", "--get-urlmatch"}
+        READ = ACTION | {"--show-origin", "--show-scope", "--null", "-z", "--name-only", "--global",
+                         "--system", "--local", "--includes", "--no-includes", "--type", "--bool",
+                         "--int", "--path", "--default", "--all", "--regexp", "--value",
+                         "--fixed-value", "--url", "--show-names"}
+        flags = [t.split("=", 1)[0] for t in rest if t.startswith("-")]
+        if any(f not in READ for f in flags):
+            sys.exit(1)
+        if not (rest[:1] in (["get"], ["list"]) or any(f in ACTION for f in flags)):
             sys.exit(1)
     if sub == "fetch":
         # A refspec with a destination (a:b) moves a local ref, and a leading +
