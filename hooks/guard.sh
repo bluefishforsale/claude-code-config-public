@@ -47,7 +47,7 @@ fi
 # is this a publishing action (push / PR create-merge-ready)?
 is_publish() { printf '%s' "$cmd" | grep -qE '\bgit([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|--?[^[:space:]]+))*[[:space:]]+push\b|\bgh +pr +(create|merge|ready)\b'; }
 
-# does it target the UPSTREAM_PROJECT upstream (repo <user> does not own)?
+# does it target the UPSTREAM_PROJECT upstream (repo you do not own)?
 # check only the actual target — an explicit `gh --repo X` / `-R X` value and the
 # origin of every dir the command runs git in (cwd, `git -C <dir>`) — NOT the
 # whole command (a commit message mentioning UPSTREAM_PROJECT must not trip
@@ -65,7 +65,7 @@ targets_upstream() {
 }
 
 if is_publish && targets_upstream; then
-  echo "BLOCKED: UPSTREAM_PROJECT (example-org upstream) has a higher bar — never auto-push or open PRs. Every PR is hand-reviewed by <user> with a human-written commit message. Do local edits/analysis only." >&2
+  echo "BLOCKED: UPSTREAM_PROJECT (example-org upstream) has a higher bar — never auto-push or open PRs. Every PR is hand-reviewed by the user with a human-written commit message. Do local edits/analysis only." >&2
   exit 2
 fi
 
@@ -116,7 +116,7 @@ while IFS= read -r seg; do
   done
   set +f
   if [ -n "$verb" ]; then
-    echo "BLOCKED: $verb. Rewriting or deleting a published branch is confirm-first (CLAUDE.md lists it alongside rm -rf), and --force-with-lease is not an exemption -- it still rewrites shared history under an open PR. Use an append-only path: 'git merge origin/<base>' then a normal push, or 'git revert'. After an upstream squash-merge a duplicate commit needs no rebase. If this is genuinely break-glass, ask <user> and let them run it with '! <command>'." >&2
+    echo "BLOCKED: $verb. Rewriting or deleting a published branch is confirm-first (CLAUDE.md lists it alongside rm -rf), and --force-with-lease is not an exemption -- it still rewrites shared history under an open PR. Use an append-only path: 'git merge origin/<base>' then a normal push, or 'git revert'. After an upstream squash-merge a duplicate commit needs no rebase. If this is genuinely break-glass, ask the user and let them run it themselves with '! <command>'." >&2
     exit 2
   fi
 done <<< "$(printf '%s' "$cmd" | mask_quoted | tr ';|&' '\n' | sed -E 's/^[[:space:]]*cd[[:space:]]+[^[:space:]]+[[:space:]]+//')"
@@ -150,7 +150,7 @@ if printf '%s' "$cmd" | grep -q 'push'; then
   fi
 fi
 
-# Commits and PRs carry <user>'s authorship only (CLAUDE.md). The harness keeps
+# Commits and PRs carry the user's authorship only (CLAUDE.md). The harness keeps
 # suggesting a Claude co-author trailer, so prose alone was not enough.
 # Ceiling: a message read from a file (`-F msg.txt`) is not seen.
 # NOTE: match the trailer's real shape (line start, an email) and the footer's
@@ -160,14 +160,14 @@ fi
 # the exposure the rule exists for, and the first cut of the pattern missed it.
 if printf '%s' "$cmd" | grep -qE '(^|[;&|])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*(git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|--?[^[:space:]]+))*[[:space:]]+commit|gh[[:space:]]+pr[[:space:]]+(create|edit))([[:space:]]|$)' \
    && printf '%s' "$cmd" | grep -qiE '^[[:space:]]*co-authored-by:[^<]*claude[^<]*<[^>]+@[^>]+>|generated with \[claude code\]|^[[:space:]]*claude-session:[[:space:]]*https?://|^[[:space:]]*https://claude\.ai/code/session_'; then
-  echo "BLOCKED: Claude attribution in a commit or PR. commits and PRs carry <user>'s authorship only: drop the Co-Authored-By: Claude trailer, the Claude-Session trailer or session link, and any 'Generated with Claude Code' line, then rerun." >&2
+  echo "BLOCKED: Claude attribution in a commit or PR. commits and PRs carry the user's authorship only: drop the Co-Authored-By: Claude trailer, the Claude-Session trailer or session link, and any 'Generated with Claude Code' line, then rerun." >&2
   exit 2
 fi
 
 # The live ~/.claude checkout, and ~/.claude/state in it, hold the hooks' own
-# switches: the issue-first break-glass is <user>'s call only, and
+# switches: the issue-first break-glass is the user's call only, and
 # jev-required makes Jev fail closed. claude-dir-guard.pl holds the why and the
-# few command shapes allowed to touch it outside a worktree. <user>'s own
+# few command shapes allowed to touch it outside a worktree. The user's own
 # `! touch ...` does not pass through this hook, and the Write and Edit tools
 # are held off by a deny rule in settings.json.
 # NOTE: no pre-filter. Every Bash command goes to the helper. A grep for
@@ -178,7 +178,7 @@ fi
 CLAUDEDIR="$(dirname "${BASH_SOURCE[0]}")/claude-dir-guard.pl"
 why=$(printf '%s' "$cmd" | perl "$CLAUDEDIR" "$cwd" 2>/dev/null) || why="could not be checked: the ~/.claude guard (claude-dir-guard.pl) failed to run"
 if [ -n "$why" ]; then
-  echo "BLOCKED: this command $why. The live ~/.claude checkout and its state dir are <user>'s switches, never an agent's (~/.claude/prompts/issue-first.md and worktrees.md): work in ~/.claude/.worktrees/<branch>, and to end a turn run /handoff, or stop and tell <user> why it cannot end. Reads pass as one plain cat/ls/stat/rg/head/tail/wc/jq of a literal path; upkeep passes as git -C ~/.claude pull --ff-only, fetch, status, worktree list or worktree add -b <b> ~/.claude/.worktrees/<b> origin/<base>." >&2
+  echo "BLOCKED: this command $why. The live ~/.claude checkout and its state dir are the user's switches, never an agent's (~/.claude/prompts/issue-first.md and worktrees.md): work in ~/.claude/.worktrees/<branch>, and to end a turn run /handoff, or stop and tell the user why it cannot end. Reads pass as one plain cat/ls/stat/rg/head/tail/wc/jq of a literal path; upkeep passes as git -C ~/.claude pull --ff-only, fetch, status, worktree list or worktree add -b <b> ~/.claude/.worktrees/<b> origin/<base>." >&2
   exit 2
 fi
 
@@ -206,8 +206,8 @@ if [ -n "$bad" ]; then
 fi
 
 # Raw `gh api` (reads included) and an fd that runs a command are denied: every
-# GitHub API call goes through the scripts/claude gh wrappers in
-# <root-repo>, and fd exec through its own wrapper (<root-repo>#320). Globs
+# GitHub API call goes through reviewed wrapper scripts in <root-repo>, and fd
+# exec through a wrapper of its own (<root-repo>#320). Globs
 # could not hold this line (#291, #292), so flag-ask.pl reads the words the way
 # the shell does. What it cannot settle (a gh alias, an unreadable word) asks.
 # NOTE: this decides before Jev. Jev allows what it scores safe, and with no
@@ -217,7 +217,7 @@ FLAGASK="$(dirname "${BASH_SOURCE[0]}")/flag-ask.pl"
 hits=$(printf '%s' "$cmd" | perl "$FLAGASK" 2>/dev/null) || hits=$'ask\t(could not be checked: flag-ask.pl failed to run)'
 denied=$(printf '%s\n' "$hits" | sed -n $'s/^deny\t//p')
 if [ -n "$denied" ]; then
-  echo "BLOCKED: raw gh api and fd -x/-X are denied, reads included: $(printf '%s' "$denied" | tr '\n' ' '). Use the wrappers in <root-repo> scripts/claude/, or a plain gh subcommand (gh pr, gh issue, gh run). fd exec goes through its wrapper too. Each takes --help. If none covers the call, say so and add a subcommand in its own PR." >&2
+  echo "BLOCKED: raw gh api and fd -x/-X are denied, reads included: $(printf '%s' "$denied" | tr '\n' ' '). Use the reviewed wrapper scripts in <root-repo> scripts/claude/, or a plain gh subcommand (gh pr, gh issue, gh run). fd exec has a wrapper of its own there. Each takes --help. If none covers the call, say so and add a subcommand in its own PR." >&2
   exit 2
 fi
 if [ -n "$hits" ]; then

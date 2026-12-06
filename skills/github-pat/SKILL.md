@@ -10,8 +10,8 @@ description: >
 # github-pat
 
 The user creates every GitHub PAT from a link Claude generates, never by
-clicking through the form. A hand-made token easily misses a permission such as
-`pull_requests=read`, and then every pull on a private repo 403s.
+clicking through the form. A hand-made token once missed `pull_requests=read`
+and every pull on a private repo 403'd.
 
 ## Build the URL
 
@@ -21,7 +21,7 @@ Query parameters (GitHub docs, "Pre-filling fine-grained personal access token
 details using URL parameters"):
 
 - `name`: 40 characters max, URL-encoded (`+` for spaces). Names must be unique
-  per account, so add a date suffix (`<agent-repo>-2026-11`) for a
+  per account, so add a date suffix (`ci-bot-2026-11`) for a
   replacement token; the old one stays until the new one is verified.
 - `description`: 1024 characters max. Say what uses it and where it lives in the vault.
 - `target_name`: the resource owner, a user or an org. Use `<github-owner>`.
@@ -52,8 +52,8 @@ pbpaste | uv run -q --with pyyaml python scripts/vault-cli.py rotate <key> -
 
 Then commit the vault change and redeploy whatever reads the key.
 
-Example (<agent-repo> token):
+Example (a CI bot token):
 
 ```
-https://github.com/settings/personal-access-tokens/new?name=<agent-repo>-2026-11&description=<agent-repo>+PAT+(vault+<key>)&target_name=<github-owner>&expires_in=none&contents=write&pull_requests=write&issues=write&workflows=write&actions=write
+https://github.com/settings/personal-access-tokens/new?name=ci-bot-2026-11&description=CI+bot+PAT&target_name=<github-owner>&expires_in=none&contents=write&pull_requests=write&issues=write&workflows=write&actions=write
 ```

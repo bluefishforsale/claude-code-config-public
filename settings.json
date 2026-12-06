@@ -1,14 +1,4 @@
 {
-  "skillListingBudgetFraction": 0.02,
-  "env": {
-    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
-    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-opus-5-5"
-  },
-  "attribution": {
-    "commit": "",
-    "pr": "",
-    "sessionUrl": false
-  },
   "permissions": {
     "allow": [
       "Bash(gh pr merge *)",
@@ -28,20 +18,7 @@
       "Bash(gh search *)",
       "Bash(gh label list *)",
       "Bash(gh label list)",
-      "Bash(git ls-remote *)",
-      "Bash(ansible-playbook --syntax-check *)",
-      "Bash(ansible-playbook --list-tasks *)",
-      "Bash(ansible-playbook --list-hosts *)",
-      "Bash(ansible-lint *)",
-      "Bash(systemctl status *)",
-      "Bash(systemctl list-units *)",
-      "Bash(systemctl list-timers *)",
-      "Bash(systemctl list-unit-files *)",
-      "Bash(systemctl cat *)",
-      "Bash(systemctl is-active *)",
-      "Bash(systemctl is-enabled *)",
-      "Bash(systemctl is-failed *)",
-      "Bash(systemctl show *)"
+      "Bash(git ls-remote *)"
     ],
     "deny": [
       "Bash(gh pr merge * --admin*)",
@@ -57,6 +34,7 @@
       "Edit(~/.claude/settings.json)",
       "Edit(~/.claude/CLAUDE.md)",
       "Edit(~/.claude/statusline/**)",
+      "Edit(~/.claude/.gitignore)",
       "Edit(~/.claude/state/**)",
       "Edit(~/.claude/hooks/**)",
       "Edit(~/.claude/bin/**)",
@@ -71,15 +49,10 @@
       "Edit(~/.claude/.claude/**)"
     ]
   },
-  "model": "opus",
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.claude/hooks/caveman-voice.sh SessionStart"
-          },
           {
             "type": "command",
             "command": "bash ~/.claude/hooks/issue-first-start.sh"
@@ -87,6 +60,14 @@
           {
             "type": "command",
             "command": "/bin/bash ~/.claude/hooks/jev.sh --expiry-notice"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/retro-notice.sh"
           }
         ]
       }
@@ -122,10 +103,6 @@
           },
           {
             "type": "command",
-            "command": "bash ~/.claude/hooks/iterm-title.sh needy"
-          },
-          {
-            "type": "command",
             "command": "bash ~/.claude/hooks/busy-flag.sh off"
           },
           {
@@ -141,21 +118,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ~/.claude/hooks/iterm-title.sh clear"
-          },
-          {
-            "type": "command",
             "command": "bash ~/.claude/hooks/busy-flag.sh on"
-          }
-        ]
-      }
-    ],
-    "SubagentStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.claude/hooks/caveman-voice.sh SubagentStart"
           }
         ]
       }
@@ -166,41 +129,5 @@
     "command": "~/.claude/statusline/target/release/statusline",
     "padding": 0,
     "refreshInterval": 1
-  },
-  "enabledPlugins": {
-    "ponytail@ponytail": false,
-    "superpowers@claude-plugins-official": false,
-    "code-simplifier@claude-plugins-official": false,
-    "pr-review-toolkit@claude-plugins-official": true,
-    "security-guidance@claude-plugins-official": true,
-    "caveman@caveman": false
-  },
-  "extraKnownMarketplaces": {
-    "ponytail": {
-      "source": {
-        "source": "github",
-        "repo": "DietrichGebert/ponytail"
-      }
-    },
-    "typesafe-ai": {
-      "source": {
-        "source": "github",
-        "repo": "typesafe-ai/skills"
-      }
-    },
-    "caveman": {
-      "source": {
-        "source": "github",
-        "repo": "JuliusBrussee/caveman"
-      }
-    }
-  },
-  "effortLevel": "xhigh",
-  "tui": "fullscreen",
-  "autoMemoryEnabled": false,
-  "skipWorkflowUsageWarning": true,
-  "remoteControlAtStartup": true,
-  "agentPushNotifEnabled": true,
-  "skipAutoPermissionPrompt": true,
-  "switchModelsOnFlag": false
+  }
 }

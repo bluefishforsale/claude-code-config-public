@@ -56,12 +56,12 @@ skill.
 - **Automated checks.** The agent made a mistake a linter, typechecker, test or
   hook could have caught. Read the repo's own check commands and CI workflow
   first. A check that exists but is unwired or silently broken is the finding,
-  so don't reinvent it. A repo with no guardrail at all (no commit hook, no
+  so don't reinvent it. A repo with no guardrail at all (no pre-commit hook, no
   CI job running lint, typecheck or tests) is a finding by itself.
 - **Coding standards.** Review missed a mistake. Classify it before proposing a
   fix. A mechanical violation (a fixed syntactic pattern, a banned API, an
   import shape, a file-location rule) gets a deterministic check, whichever is
-  cheapest in that repo: a lint rule, a commit hook, a CI job. A judgement
+  cheapest in that repo: a lint rule, a pre-commit hook, a CI job. A judgement
   call (cross-file consistency, matching the surrounding style) gets a rule in
   the style file. Default to building the check over writing the rule. Rules
   that have gone stale or unclear are candidates for removal or rewording.
@@ -82,8 +82,9 @@ skill.
 Take the highest rung that can do the job. Higher rungs cost no context and
 cannot be forgotten.
 
-1. **Deterministic check.** In a repo: lint rule, commit hook, CI job.
-   Across repos: a rule in `~/.claude/hooks/guard.sh`.
+1. **Deterministic check.** In a repo: lint rule, pre-commit hook, CI job.
+   Across repos: a rule in `~/.claude/hooks/guard.sh`, with a test case for
+   it.
 2. **Prompt file**, for judgement calls: `~/.claude/prompts/coding-style.md`,
    `~/.claude/prompts/rust-style.md`, a new narrow `prompts/<task>.md` with a
    trigger row in the CLAUDE.md index, or the repo's own standards doc. The

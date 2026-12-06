@@ -1,7 +1,7 @@
 //! Claude Code statusline. It renders every second in every open session
 //! (refreshInterval 1, for the busy animation), so start-up is most of its cost:
 //! the Python version spent ~16ms of its ~29ms CPU just starting the interpreter.
-//! No forks on the render path; slow counts are cached.
+//! No forks on the render path, and slow counts are cached.
 
 mod text;
 
@@ -228,6 +228,7 @@ struct Ctx {
     cache: PathBuf,
     data: Value,
     cwd: String,
+    project: String, // git top, else cwd: where Claude Code files the project's memory
     sid: String,
     transcript: String,
     pct: Option<i64>,
@@ -574,13 +575,38 @@ impl Ctx {
         Some(format!("{CYAN}USE:{R} {}", parts.join(SEP)))
     }
 
-    fn learning_cell(&self) -> String {
+    // Claude Code's own memory: markdown files in
+    // projects/<slug>/memory/, the slug being the project path with every
+    // non-alphanumeric char turned into '-'.
+    fn mem_cell(&self) -> String {
+        let slug: String = self
+            .project
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+            .collect();
+        let dir = self.claude.join("projects").join(slug).join("memory");
+        let n = fs::read_dir(dir).map_or(0, |d| {
+            d.flatten()
+                .filter(|e| e.path().extension().is_some_and(|x| x == "md"))
+                .count()
+        });
+        format!("{CYAN}MEM:{R} md{SEP}{n} notes")
+    }
+
+    fn learning_cell(&self) -> Option<String> {
         // all-time totals, then one sparkline of the daily average score over the last
-        // 14 days (one bar a day, newest right); per-window averages got cut off
+        // 14 days (one bar a day, newest right); per-window averages got cut off.
+        // A retro that left suggestions to review flags them first, so they get read.
         const DAYS: usize = 14;
+        let flag = self
+            .claude
+            .join("RETRO-SUGGESTIONS.md")
+            .is_file()
+            .then(|| format!("{ORANGE}⚑ RETRO-SUGGESTIONS.md{R}"));
         let Some(log) = read(&self.claude.join("learning.jsonl")) else {
-            return format!("{CYAN}LEARN:{R} {DIM}no learning.jsonl{R}");
+            return flag.map(|f| format!("{CYAN}LEARN:{R} {f}"));
         };
+        let flag = flag.map_or(String::new(), |f| format!("{f}{SEP}"));
         let (mut n, mut imp) = (0, 0);
         let mut buck: Vec<Vec<f64>> = vec![Vec::new(); DAYS];
         for line in log.lines() {
@@ -619,7 +645,9 @@ impl Ctx {
             let bar = BARS[((m / 10.0 * 7.0) as i64).clamp(0, 7) as usize];
             spark += &format!("{}{bar}{R}", c256(color));
         }
-        format!("{CYAN}LEARN:{R} {ORANGE}{n}{R}{SEP}{ORANGE}{imp}↑{R}{SEP}{spark} {DIM}{DAYS}d{R}")
+        Some(format!(
+            "{CYAN}LEARN:{R} {flag}{ORANGE}{n}{R}{SEP}{ORANGE}{imp}↑{R}{SEP}{spark} {DIM}{DAYS}d{R}"
+        ))
     }
 
     fn activity_cell(&self) -> String {
@@ -706,6 +734,25 @@ impl Ctx {
         rows.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
         rows.into_iter().map(|r| r.2).collect()
     }
+}
+
+/// Three cells on the shared gutters, the first two left-aligned and the third right.
+fn grid_row(cells: [String; 3], colw: usize) -> String {
+    let [a, b, c] = cells;
+    let row = format!(
+        "{}{GUTTER}{}{GUTTER}{}",
+        pad(&a, colw),
+        pad(&b, colw),
+        rjust(&c, colw)
+    );
+    // NOTE: Claude Code strips a row's leading whitespace, NBSP included, so a row
+    // whose first cell is empty would lose that cell's width and its gutters would
+    // slide left. A braille blank (U+2800) draws as a space but isn't whitespace.
+    let row = match row.strip_prefix(' ') {
+        Some(rest) => format!("\u{2800}{rest}"),
+        None => row,
+    };
+    row.trim_end().to_string()
 }
 
 fn count_dirs(p: &Path) -> i64 {
@@ -856,7 +903,7 @@ fn main() {
         None => None,
     };
 
-    // iTerm tab title: "[●] repo · NN%" (attention flag set by hooks/iterm-title.sh)
+    // iTerm tab title: "[●] repo · NN%" (attention flag set by a hook)
     if std::env::var("TERM_PROGRAM").as_deref() == Ok("iTerm.app") {
         let tdir = claude.join(".title-state");
         let _ = fs::create_dir_all(&tdir);
@@ -880,6 +927,7 @@ fn main() {
         cache: claude.join(".cache"),
         claude,
         data,
+        project: top.clone().unwrap_or_else(|| cwd.clone()),
         cwd,
         sid,
         transcript,
@@ -917,9 +965,9 @@ fn main() {
         s
     };
 
-    // ── layout: a fixed 3x3 grid, numbered 1-9 read left to right ──
+    // ── layout: a fixed 3x3 grid, cells numbered 1-9 left to right ──
     //   1 model+effort | 2 usage    | 3 speed
-    //   4 (empty)      | 5 learning | 6 context
+    //   4 memory       | 5 learning | 6 context
     //   7 busy         | 8 files    | 9 cc/sk/wf/hk
     // Columns are equal width and the third is right-justified. Below MIN_COL a
     // column the grid stops being readable, so the cells stack in 1-9 order instead.
@@ -933,24 +981,15 @@ fn main() {
     let model = ctx.model_cell();
     let usec = ctx.use_cell();
     let speed = ctx.speed_cell();
-    let learn = Some(ctx.learning_cell());
+    let mem = Some(ctx.mem_cell());
+    let learn = ctx.learning_cell();
     let cctx = ctx.context_cell(bar_w);
     let cc = Some(ctx.cc_cell());
     let files = ctx.files_cell();
     let act = Some(ctx.activity_cell());
-    let grid = [[model, usec, speed], [None, learn, cctx], [act, files, cc]];
+    let grid = [[model, usec, speed], [mem, learn, cctx], [act, files, cc]];
 
-    let row3 = |cells: [String; 3]| {
-        let [a, b, c] = cells;
-        format!(
-            "{}{GUTTER}{}{GUTTER}{}",
-            pad(&a, colw),
-            pad(&b, colw),
-            rjust(&c, colw)
-        )
-        .trim_end()
-        .to_string()
-    };
+    let row3 = |cells: [String; 3]| grid_row(cells, colw);
     let mut out: Vec<String> = Vec::new();
     if grid_mode {
         // top row: DIR spans cells 1+2, the branch sits right-justified in cell 3
@@ -1047,5 +1086,35 @@ mod tests {
     fn hook_entries_counts_each_command() {
         let cfg = json!({"hooks": {"Stop": [{"hooks": [1, 2]}, {"hooks": [3]}], "X": "bad"}});
         assert_eq!(hook_entries(&cfg), 3);
+    }
+
+    // Display columns of each gutter in a row as Claude Code draws it. It strips a
+    // row's leading whitespace (anthropics/claude-code #69598, #29206); trim_start
+    // drops every Unicode White_Space char as JS trim does, NBSP included.
+    fn gutter_cols(row: &str) -> Vec<usize> {
+        let row = row.trim_start();
+        row.match_indices('┃')
+            .map(|(i, _)| width(row.get(..i).unwrap_or("")))
+            .collect()
+    }
+
+    /// An empty first cell (model not loaded yet, a feature not installed) must
+    /// still take its width, or that row's gutters land left of every other row's.
+    #[test]
+    fn empty_first_cell_keeps_gutter_columns() {
+        let s = |t: &str| t.to_string();
+        let full = gutter_cols(&grid_row([s("model"), s("use"), s("speed")], 12));
+        let empty = gutter_cols(&grid_row([s(""), s("use"), s("speed")], 12));
+        assert_eq!(full.len(), 2, "row should have two gutters: {full:?}");
+        assert_eq!(empty, full, "gutters moved when cell 1 was empty");
+    }
+
+    /// An empty middle cell holds its width too, so cell 3 stays right-justified.
+    #[test]
+    fn empty_middle_cell_keeps_gutter_columns() {
+        let s = |t: &str| t.to_string();
+        let full = gutter_cols(&grid_row([s("a"), s("b"), s("c")], 12));
+        let empty = gutter_cols(&grid_row([s(""), s(""), s("c")], 12));
+        assert_eq!(empty, full, "gutters moved when cells 1 and 2 were empty");
     }
 }
