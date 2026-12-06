@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# `gh pr checks` run straight after a push exits 1 with "no checks reported",
+# because GitHub has not registered the workflow runs yet. Agents read that as a
+# result, retried by hand, and sometimes started several watchers at once. This
+# waits for checks to exist, then hands over to one slow watcher.
+#
+#   ci-watch [<pr-number|branch|url>] [-R owner/repo] [other gh pr checks flags]
+#
+# A bare number resolves against the repo of the current directory, which from
+# the workspace root is <root-repo>, not the sub-repo the PR lives in. So
+# the PR is resolved to its URL first and named on stderr, and an unknown PR
+# fails fast (exit 2) instead of waiting out a check list that never comes.
+#
+# Exits with gh's own status once checks exist (0 all passed, 1 a check failed),
+# 2 if the PR does not resolve, or 3 if no checks registered in time, which
+# usually means the repo has no CI for this branch. CI_WATCH_TRIES and
+# CI_WATCH_STEP tune the wait (12 tries, 10s).
+set -uo pipefail
+
+tries="${CI_WATCH_TRIES:-12}"
+step="${CI_WATCH_STEP:-10}"
+
+sel=() repo=() rest=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -R | --repo) repo=(-R "${2:-}"); shift 2 || shift ;;
+    --repo=*) repo=(-R "${1#--repo=}"); shift ;;
+    -*) rest+=("$1"); shift ;;
+    *)
+      if [ ${#sel[@]} -eq 0 ]; then sel=("$1"); else rest+=("$1"); fi
+      shift
+      ;;
+  esac
+done
+
+if ! url="$(gh pr view ${sel[@]+"${sel[@]}"} ${repo[@]+"${repo[@]}"} --json url --jq .url 2>&1)"; then
+  echo "ci-watch: $url" >&2
+  echo "ci-watch: could not resolve the PR. From the workspace root pass -R owner/repo or the PR URL." >&2
+  exit 2
+fi
+echo "ci-watch: watching $url" >&2
+
+n=0
+while out="$(gh pr checks "$url" ${rest[@]+"${rest[@]}"} 2>&1)"; [[ "$out" == *"no checks reported"* ]]; do
+  n=$((n + 1))
+  if [ "$n" -ge "$tries" ]; then
+    echo "ci-watch: no checks registered after $((tries * step))s. Does this repo run CI on this branch?" >&2
+    exit 3
+  fi
+  sleep "$step"
+done
+
+# NOTE: 30s, not gh's default 10s. Several agents watching at the default burned
+# through the 5,000 requests an hour API limit.
+exec gh pr checks "$url" ${rest[@]+"${rest[@]}"} --watch --interval 30

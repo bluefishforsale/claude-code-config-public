@@ -1,0 +1,206 @@
+{
+  "skillListingBudgetFraction": 0.02,
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-opus-5-5"
+  },
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "permissions": {
+    "allow": [
+      "Bash(gh pr merge *)",
+      "Bash(gh run list *)",
+      "Bash(gh run list)",
+      "Bash(gh run view *)",
+      "Bash(gh run watch *)",
+      "Bash(gh issue view *)",
+      "Bash(gh issue list *)",
+      "Bash(gh issue list)",
+      "Bash(gh issue status)",
+      "Bash(gh issue create *)",
+      "Bash(gh issue edit *)",
+      "Bash(gh issue comment *)",
+      "Bash(gh issue close *)",
+      "Bash(gh issue reopen *)",
+      "Bash(gh search *)",
+      "Bash(gh label list *)",
+      "Bash(gh label list)",
+      "Bash(git ls-remote *)",
+      "Bash(ansible-playbook --syntax-check *)",
+      "Bash(ansible-playbook --list-tasks *)",
+      "Bash(ansible-playbook --list-hosts *)",
+      "Bash(ansible-lint *)",
+      "Bash(systemctl status *)",
+      "Bash(systemctl list-units *)",
+      "Bash(systemctl list-timers *)",
+      "Bash(systemctl list-unit-files *)",
+      "Bash(systemctl cat *)",
+      "Bash(systemctl is-active *)",
+      "Bash(systemctl is-enabled *)",
+      "Bash(systemctl is-failed *)",
+      "Bash(systemctl show *)"
+    ],
+    "deny": [
+      "Bash(gh pr merge * --admin*)",
+      "Bash(gh pr merge --admin*)",
+      "Bash(gh issue delete *)",
+      "Bash(gh run delete *)",
+      "Bash(journalctl --vacuum*)",
+      "Bash(journalctl * --vacuum*)",
+      "Bash(journalctl --rotate*)",
+      "Bash(journalctl --flush*)",
+      "Bash(journalctl * --rotate*)",
+      "Bash(journalctl * --flush*)",
+      "Edit(~/.claude/settings.json)",
+      "Edit(~/.claude/CLAUDE.md)",
+      "Edit(~/.claude/statusline/**)",
+      "Edit(~/.claude/state/**)",
+      "Edit(~/.claude/hooks/**)",
+      "Edit(~/.claude/bin/**)",
+      "Edit(~/.claude/prompts/**)",
+      "Edit(~/.claude/commands/**)",
+      "Edit(~/.claude/skills/**)",
+      "Edit(~/.claude/agents/**)",
+      "Edit(~/.claude/evals/**)",
+      "Edit(~/.claude/plugins/**)",
+      "Edit(~/.claude/.githooks/**)",
+      "Edit(~/.claude/.github/**)",
+      "Edit(~/.claude/.claude/**)"
+    ]
+  },
+  "model": "opus",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/caveman-voice.sh SessionStart"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/issue-first-start.sh"
+          },
+          {
+            "type": "command",
+            "command": "/bin/bash ~/.claude/hooks/jev.sh --expiry-notice"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/bash ~/.claude/hooks/guard.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/bash ~/.claude/hooks/redact-apikeys.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/learning-logger.sh"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/iterm-title.sh needy"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/busy-flag.sh off"
+          },
+          {
+            "type": "command",
+            "command": "/bin/bash ~/.claude/hooks/issue-first-stop.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/iterm-title.sh clear"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/busy-flag.sh on"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/caveman-voice.sh SubagentStart"
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/statusline/target/release/statusline",
+    "padding": 0,
+    "refreshInterval": 1
+  },
+  "enabledPlugins": {
+    "ponytail@ponytail": false,
+    "superpowers@claude-plugins-official": false,
+    "code-simplifier@claude-plugins-official": false,
+    "pr-review-toolkit@claude-plugins-official": true,
+    "security-guidance@claude-plugins-official": true,
+    "caveman@caveman": false
+  },
+  "extraKnownMarketplaces": {
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "typesafe-ai": {
+      "source": {
+        "source": "github",
+        "repo": "typesafe-ai/skills"
+      }
+    },
+    "caveman": {
+      "source": {
+        "source": "github",
+        "repo": "JuliusBrussee/caveman"
+      }
+    }
+  },
+  "effortLevel": "xhigh",
+  "tui": "fullscreen",
+  "autoMemoryEnabled": false,
+  "skipWorkflowUsageWarning": true,
+  "remoteControlAtStartup": true,
+  "agentPushNotifEnabled": true,
+  "skipAutoPermissionPrompt": true,
+  "switchModelsOnFlag": false
+}
