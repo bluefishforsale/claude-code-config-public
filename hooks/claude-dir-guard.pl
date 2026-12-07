@@ -4,7 +4,7 @@
 # of known-safe ones. guard.sh blocks on output.
 #
 # ~/.claude/state holds the hooks' own switches: the issue-first break-glass
-# (turns the handoff check off for 4h, the user's call only) and jev-required
+# (turns the handoff check off for 4h, <user>'s call only) and jev-required
 # (makes Jev fail closed). Four rounds of patterns for "a write into state"
 # were each beaten by another spelling: a pipe into xargs, <( ), quotes and
 # backslashes inside the name, braces, globs, $'..', /./, pushd, git's
