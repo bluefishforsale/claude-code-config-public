@@ -104,7 +104,19 @@ if mode == "api":
 if mode == "find":
     flag_rule(exact={"-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprint0", "-fprintf", "-fls"})
 if mode == "fd":
-    flag_rule("xX", ("exec", "exec-batch"))
+    # NOTE: clap reads a short cluster left to right and a value flag takes the
+    # rest of it, so -tx is --type x (executables) and -ex is --extension x,
+    # while -Hx and -xrm run a command (<root-repo>#276). A letter not in
+    # VALUE keeps the scan going, so an unknown one can only over-match.
+    VALUE = set("dEteSojcC")
+    for t in argv[1:]:
+        if t.startswith("-") and not t.startswith("--"):
+            for c in t[1:]:
+                if c in "xX":
+                    sys.exit(1)
+                if c in VALUE:
+                    break
+    flag_rule("", ("exec", "exec-batch"))
 if mode == "rg":
     # --hostname-bin runs a program too (<root-repo>#440)
     flag_rule("", ("pre", "hostname-bin"))

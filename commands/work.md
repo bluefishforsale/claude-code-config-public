@@ -18,13 +18,11 @@ in the repo its `repo:<name>` label names (the work repo).
 2. **Find the work repo.** The `repo:<name>` label names it. No such label: if the issue
    is in a work repo, use that; otherwise ask me which repo and add the label once I say.
    Several `repo:` labels: ask which one this session works, unless the body makes it
-   plain. The checkout is the repo's dir under `~/Projects/<github-owner>/` (the dir
-   can differ from the GitHub name). `<config-repo>` is
-   `~/.claude`, `<opencode-repo>` is `~/.config/opencode`, `<bin-repo>` is `~/bin`, and `<root-repo>` is
-   `~/Projects/<github-owner>` itself. All git here runs as
-   `git -C <checkout> <verb>`, from the workspace root, where
-   `<checkout>` is `.`, the repo dir (`<infra-repo>`), or `~/.claude`, `~/.config/opencode`,
-   `~/bin`. Run `git -C <checkout> fetch origin`.
+   plain. The checkout is the repo's dir under `~/Projects/<github-owner>/` (the dir can
+   differ from the GitHub name). `<config-repo>` is `~/.claude`, `<opencode-repo>` is
+   `~/.config/opencode`, `<bin-repo>` is `~/bin`, and `<root-repo>` is
+   `~/Projects/<github-owner>` itself. `<checkout>` below is that dir.
+   Run `git -C <checkout> fetch origin`.
 3. **Branch and worktree**, in the work repo. Branch `issue-<n>-<slug>`, slug = 2 to 4
    kebab words from the title. Check `git -C <checkout> worktree list` for
    an `issue-<n>-` worktree and reuse it if there is one: `git -C

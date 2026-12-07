@@ -102,8 +102,8 @@ sub close_backtick {
     die "an unclosed backtick could not be followed\n";
 }
 
-# Splits a command line into commands of words, each word [raw text, is a
-# redirect target]. Command lines nested in $( ), backticks, <( ) and >( ) are
+# Splits a command line into commands of words, each word [raw text, the
+# redirect operator it is the target of, or 0]. Command lines nested in $( ), backticks, <( ) and >( ) are
 # returned separately. Dies with a reason on input it cannot follow.
 sub lex {
     my ($s) = @_;
@@ -149,7 +149,7 @@ sub lex {
                 $i = $after;
                 next;
             }
-            $target = 1 unless $op =~ /&[\d-]$/;
+            $target = $op unless $op =~ /&[\d-]$/;
             next;
         }
         if ($c =~ /[;&|()]/) { $end_seg->(); $i++; next }
