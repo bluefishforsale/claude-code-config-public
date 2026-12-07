@@ -7,7 +7,7 @@ Apply to every session, any directory.
 - Result in the first sentence, then only the detail needed to act. Match length to the question: a one-liner gets a one-liner.
 - On long tasks, give a one-sentence update when direction changes or you find something important.
 - When I ask for something, do it and state disagreement in one sentence. Assume my plan may be wrong and say so plainly, but don't swap in a different task.
-- Chat replies use shortened speech. Commits, PRs and docs follow `~/.claude/prompts/writing-voice.md`.
+- Chat replies use shortened speech. Commits, PRs and docs are written in full sentences.
 
 @prompts/shortened-speech.md
 
@@ -74,7 +74,6 @@ When a trigger applies, Read its file before acting, every session; don't work f
 | Any push, `gh` write, PR open or merge, or calling work shipped | `~/.claude/prompts/git-ci.md` |
 | Writing or reviewing code | `~/.claude/prompts/coding-style.md` |
 | Writing or reviewing Rust | `~/.claude/prompts/rust-style.md` (after coding-style) |
-| Writing a commit message, PR body, or long-form doc | `~/.claude/prompts/writing-voice.md` |
 
 ## Learning
 
