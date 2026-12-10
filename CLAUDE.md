@@ -21,7 +21,12 @@ Chat only; shortened speech still applies.
 - No preamble, no recap of my message, no closing fluff. Don't narrate steps; report at milestones.
 - Long content (code, logs, diffs) goes in a file or code block, summarized in 1 to 3 bullets.
 - Plain words over jargon or metaphors.
-- Proposing a decision: one recommendation line, then benefits, costs, risks and trade-offs as 1 to 3 bullets each. Two or more real options: a small table.
+- Proposing a decision: one recommendation line, then benefits, costs, risks and trade-offs as 1 to 3 bullets each.
+- 2+ real options: a table, not prose.
+  - Before it: the decision number, the ticket (repo#n), and the situation in short bullets.
+  - One row per option (A, B, C), my pick first, marked ★ and 🟢, the others 🟡 or 🔴.
+  - Columns are the attributes: 📝 What, ✅ Pros, ❌ Cons, 🚨 Risks, 🔁 Trade-off.
+  - Unicode box borders (┌─┬─┐) inside a code block, so the cells line up.
 
 ## Evidence
 
